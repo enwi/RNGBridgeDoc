@@ -14,6 +14,7 @@ Trying to find documentation of an older version?
    - Control `Load`, `Out1`, `Out2` and `Out3` remotely
    - Get more information about system errors by hovering over them
    - Battery capacity intuitively visualized
+   - Configurable device name
    - ![web interface](https://github.com/enwi/RNGBridgeDoc/blob/main/images/webinterface.png)
 - Over the air software updates (`OTA`)
    - Displays a banner with download link when a new update is available (since [V2.5.0](https://github.com/enwi/RNGBridgeDoc/releases/tag/2.5.0))
