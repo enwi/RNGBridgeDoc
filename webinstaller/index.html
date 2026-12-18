@@ -72,11 +72,6 @@
             border-bottom: 1px solid #ccc;
         }
 
-        .radios li {
-            list-style: none;
-            line-height: 2em;
-        }
-
         @media (prefers-color-scheme: dark) {
             body {
                 background-color: #333;
@@ -94,21 +89,15 @@
 <body>
     <div class="content">
         <h1>RS232/RS485Bridge installer</h1>
-        <p>Select your product</p>
-        <ul class="radios">
-            <li>
-                <label><input type="radio" name="type" value="renogy" /> RS232/RS485Bridge for Renogy Charge
-                    Controllers</label>
-            </li>
-            <li>
-                <label><input type="radio" name="type" value="renogySmartBattery" /> RS232/RS485Bridge for Renogy Smart
-                    Batteries</label>
-            </li>
-            <li>
-                <label><input type="radio" name="type" value="epever" /> RS232/RS485Bridge for Epever Charge
-                    Controllers</label>
-            </li>
+        <p>One firmware for all supported devices:</p>
+        <ul>
+            <li>Renogy Charge Controllers</li>
+            <li>Renogy Smart Batteries</li>
+            <li>Renogy Inverters (experimental)</li>
+            <li>Epever Charge Controllers</li>
         </ul>
+        <p>The connected device is detected automatically and can be changed in the settings of the web interface.</p>
+        <p id="status" align="center">Looking for the latest version…</p>
         <p class="button-row" align="center">
             <esp-web-install-button class="invisible"></esp-web-install-button>
         </p>
@@ -117,15 +106,41 @@
             <a href="https://github.com/enwi/RNGBridgeDoc">RS232/RS485Bridge</a> &mdash;
             Installer powered by <a href="https://esphome.github.io/esp-web-tools/">ESP Web Tools</a>.
         </div>
-        <script>
-            document.querySelectorAll('input[name="type"]').forEach(radio =>
-                radio.addEventListener("change", () => {
-                    const button = document.querySelector('esp-web-install-button');
-                    button.manifest = `./manifest_${radio.value}.json`;
-                    button.classList.remove('invisible');
-                }
-                ));
-        </script>
+    </div>
+    <script>
+        // Always offers the latest published release, so nothing needs to be changed here for a new version.
+        // The binary is read from the tag, because browsers are not allowed to read files attached to a release.
+        const REPOSITORY = "enwi/RNGBridgeDoc";
+
+        async function loadLatest() {
+            const response = await fetch(`https://api.github.com/repos/${REPOSITORY}/releases/latest`);
+            if (!response.ok) {
+                throw new Error(`GitHub answered with ${response.status}`);
+            }
+            const version = (await response.json()).tag_name;
+            const path = `https://raw.githubusercontent.com/${REPOSITORY}/${encodeURIComponent(version)}/webinstaller/firmware/RNGBridge.bin`;
+            if (!(await fetch(path, { method: "HEAD" })).ok) {
+                throw new Error(`Version ${version} has no firmware for this installer`);
+            }
+            const manifest = {
+                name: "RS232/RS485Bridge",
+                version,
+                new_install_prompt_erase: true,
+                funding_url: "https://github.com/sponsors/enwi",
+                builds: [{ chipFamily: "ESP8266", parts: [{ path, offset: 0 }] }],
+            };
+            const button = document.querySelector("esp-web-install-button");
+            button.manifest = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: "application/json" }));
+            button.classList.remove("invisible");
+            document.getElementById("status").textContent = `Version ${version}`;
+        }
+
+        loadLatest().catch(error => {
+            console.error(error);
+            document.getElementById("status").innerHTML =
+                `The latest version could not be loaded. Try again later or use the <a href="https://github.com/${REPOSITORY}/releases">downloads</a>.`;
+        });
+    </script>
 </body>
 
 </html>
